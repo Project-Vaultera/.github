@@ -1,0 +1,65 @@
+name: Static checks
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Package directory relative to the repository root
+        required: false
+        default: '.'
+        type: string
+      node-version:
+        description: Node.js version
+        required: false
+        default: '26'
+        type: string
+      run-format:
+        description: Run npm run format:check
+        required: false
+        default: true
+        type: boolean
+      run-lint:
+        description: Run npm run lint
+        required: false
+        default: true
+        type: boolean
+      run-typecheck:
+        description: Run npm run typecheck
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          HUSKY: 0
+
+      - name: Check formatting
+        if: ${{ inputs.run-format }}
+        run: npm run format:check
+
+      - name: Lint
+        if: ${{ inputs.run-lint }}
+        run: npm run lint
+
+      - name: Typecheck
+        if: ${{ inputs.run-typecheck }}
+        run: npm run typecheck
